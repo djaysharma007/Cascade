@@ -2,6 +2,7 @@ package io.github.djaysharma007.cascade.ui.views;
 
 import io.github.djaysharma007.cascade.core.ConditionSpec;
 import io.github.djaysharma007.cascade.core.PluginSpec;
+import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
@@ -93,6 +94,7 @@ class WorkflowEditorViewTest {
                 .conditions(ConditionSpec.leaf("extension-is", Map.of("extension", "pdf")))
                 .addAction(PluginSpec.of("print-message", Map.of("text", "First")))
                 .addAction(PluginSpec.of("print-message", Map.of("text", "Second")))
+                .addTag(Tag.of("initial-tag"))
                 .build();
 
         AtomicBoolean completed = new AtomicBoolean(false);
@@ -108,6 +110,16 @@ class WorkflowEditorViewTest {
         assertThat(editor.getName()).isEqualTo("Test Workflow");
         assertThat(editor.getActionCount()).isEqualTo(2);
         assertThat(editor.getActionPluginIds()).containsExactly("print-message", "print-message");
+        assertThat(editor.getCurrentTags()).containsExactly(Tag.of("initial-tag"));
+
+        // Test adding a tag
+        editor.addTag("new-tag");
+        assertThat(editor.getCurrentTags()).containsExactly(Tag.of("initial-tag"), Tag.of("new-tag"));
+
+        // Test duplicate tag shows error
+        editor.addTag("new-tag");
+        assertThat(editor.getTagErrorLabel().isVisible()).isTrue();
+        assertThat(editor.getCurrentTags()).hasSize(2);
 
         // Validation test: empty name fails
         editor.setName("");

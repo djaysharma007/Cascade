@@ -127,6 +127,8 @@ public final class WorkflowEngine {
                 .trigger(wf.trigger())
                 .conditions(wf.conditionSpec().orElse(null))
                 .actions(wf.actions())
+                .tags(wf.tags())
+                .updatedAt(wf.updatedAt())
                 .build();
         workflows.put(id, updated);
         if (running.get()) {
@@ -149,6 +151,8 @@ public final class WorkflowEngine {
                 .trigger(wf.trigger())
                 .conditions(wf.conditionSpec().orElse(null))
                 .actions(wf.actions())
+                .tags(wf.tags())
+                .updatedAt(wf.updatedAt())
                 .build();
         workflows.put(id, updated);
         setWorkflowState(id, WorkflowState.DISABLED);

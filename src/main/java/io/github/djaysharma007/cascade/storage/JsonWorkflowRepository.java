@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import io.github.djaysharma007.cascade.core.ConditionSpec;
 import io.github.djaysharma007.cascade.core.PluginId;
 import io.github.djaysharma007.cascade.core.PluginSpec;
+import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowBuilder;
 import io.github.djaysharma007.cascade.core.WorkflowId;
@@ -15,12 +16,12 @@ import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -101,7 +102,7 @@ public final class JsonWorkflowRepository implements WorkflowRepository {
         }
         try {
             WorkflowDto dto = mapper.readValue(filePath.toFile(), WorkflowDto.class);
-            return Optional.of(fromDto(dto));
+            return Optional.of(fromDto(dto, filePath));
         } catch (Exception e) {
             log.warn("Failed to read workflow file: {}", filePath, e);
             corruptFiles.add(new CorruptWorkflowFile(filePath.getFileName().toString(), e.getMessage()));
@@ -123,7 +124,7 @@ public final class JsonWorkflowRepository implements WorkflowRepository {
             for (Path path : jsonFiles) {
                 try {
                     WorkflowDto dto = mapper.readValue(path.toFile(), WorkflowDto.class);
-                    result.add(fromDto(dto));
+                    result.add(fromDto(dto, path));
                 } catch (Exception e) {
                     log.warn("Skipping corrupt or unreadable workflow file: {}", path, e);
                     corruptFiles.add(new CorruptWorkflowFile(path.getFileName().toString(), e.getMessage()));
@@ -165,10 +166,16 @@ public final class JsonWorkflowRepository implements WorkflowRepository {
         dto.trigger = toPluginDto(wf.trigger());
         dto.conditions = wf.conditionSpec().map(JsonWorkflowRepository::toConditionDto).orElse(null);
         dto.actions = wf.actions().stream().map(JsonWorkflowRepository::toPluginDto).toList();
+        dto.tags = wf.tags().stream().map(Tag::value).toList();
+        dto.updatedAt = wf.updatedAt().equals(Instant.EPOCH) ? null : wf.updatedAt().toString();
         return dto;
     }
 
     static Workflow fromDto(WorkflowDto dto) {
+        return fromDto(dto, null);
+    }
+
+    static Workflow fromDto(WorkflowDto dto, Path sourceFile) {
         WorkflowBuilder builder = Workflow.builder()
                 .id(WorkflowId.of(dto.id))
                 .name(dto.name)
@@ -181,6 +188,20 @@ public final class JsonWorkflowRepository implements WorkflowRepository {
 
         if (dto.actions != null) {
             builder.actions(dto.actions.stream().map(JsonWorkflowRepository::fromPluginDto).toList());
+        }
+
+        if (dto.tags != null) {
+            builder.tags(dto.tags.stream().map(Tag::of).toList());
+        }
+
+        if (dto.updatedAt != null && !dto.updatedAt.isBlank()) {
+            builder.updatedAt(Instant.parse(dto.updatedAt));
+        } else if (sourceFile != null) {
+            try {
+                builder.updatedAt(Files.getLastModifiedTime(sourceFile).toInstant());
+            } catch (IOException ignored) {
+                // Preserve default Instant.EPOCH when file modification time cannot be read
+            }
         }
 
         return builder.build();
@@ -230,6 +251,10 @@ public final class JsonWorkflowRepository implements WorkflowRepository {
         public ConditionSpecDto conditions;
         @JsonProperty("actions")
         public List<PluginSpecDto> actions;
+        @JsonProperty("tags")
+        public List<String> tags;
+        @JsonProperty("updatedAt")
+        public String updatedAt;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

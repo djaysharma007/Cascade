@@ -1,7 +1,9 @@
 package io.github.djaysharma007.cascade.ui.views;
 
 import io.github.djaysharma007.cascade.core.Event;
+import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
+import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
 import io.github.djaysharma007.cascade.engine.RunRecord;
@@ -9,23 +11,32 @@ import io.github.djaysharma007.cascade.storage.WorkflowPortabilityService;
 import io.github.djaysharma007.cascade.ui.components.PluginDisplayNameResolver;
 import io.github.djaysharma007.cascade.ui.components.ToggleSwitch;
 import io.github.djaysharma007.cascade.ui.components.UiMotion;
+import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.util.Duration;
 
 import java.io.File;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,9 +53,17 @@ public final class WorkflowsView {
     private final Runnable onNewWorkflow;
     private final Consumer<Workflow> onEditWorkflow;
 
-    private final VBox root = new VBox(20);
+    private final VBox root = new VBox(16);
     private final VBox listContainer = new VBox(12);
     private final VBox alertContainer = new VBox(8);
+
+    // Search and Filtering
+    private final TextField searchField = new TextField();
+    private final ComboBox<String> tagFilterCombo = new ComboBox<>();
+    private final ComboBox<String> sortCombo = new ComboBox<>();
+    private final Label resultCountLabel = new Label();
+    private final PauseTransition debounceTimer = new PauseTransition(Duration.millis(150));
+    private List<Workflow> allWorkflowsCache = new ArrayList<>();
 
     public WorkflowsView(
             EngineFacade facade,
@@ -92,17 +111,59 @@ public final class WorkflowsView {
 
         header.getChildren().addAll(titleBox, spacer, importBtn, newBtn);
 
+        // Search & Filter Toolbar
+        HBox toolbar = buildToolbar();
+
         ScrollPane scrollPane = new ScrollPane(listContainer);
         scrollPane.setFitToWidth(true);
         scrollPane.getStyleClass().add("scroll-pane");
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
-        root.getChildren().addAll(header, alertContainer, scrollPane);
+        // Keyboard shortcut: Ctrl+F focuses search input
+        root.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.isControlDown() && event.getCode() == KeyCode.F) {
+                searchField.requestFocus();
+                searchField.selectAll();
+                event.consume();
+            }
+        });
+
+        root.getChildren().addAll(header, toolbar, alertContainer, scrollPane);
+    }
+
+    private HBox buildToolbar() {
+        HBox toolbar = new HBox(12);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+
+        searchField.setPromptText("Search workflows by name, tag, or action... (Ctrl+F)");
+        searchField.getStyleClass().add("text-input");
+        searchField.setPrefWidth(320);
+        searchField.textProperty().addListener((obs, oldV, newV) -> {
+            debounceTimer.setOnFinished(e -> applyFilterAndRender());
+            debounceTimer.playFromStart();
+        });
+
+        tagFilterCombo.getStyleClass().add("combo-box");
+        tagFilterCombo.setPrefWidth(160);
+        tagFilterCombo.setOnAction(e -> applyFilterAndRender());
+
+        sortCombo.getStyleClass().add("combo-box");
+        sortCombo.setPrefWidth(150);
+        sortCombo.getItems().addAll("Name", "Last run", "Recently edited");
+        sortCombo.setValue("Name");
+        sortCombo.setOnAction(e -> applyFilterAndRender());
+
+        resultCountLabel.getStyleClass().add("secondary-text");
+
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+
+        toolbar.getChildren().addAll(searchField, tagFilterCombo, sortCombo, sp, resultCountLabel);
+        return toolbar;
     }
 
     public void refresh() {
         alertContainer.getChildren().clear();
-        listContainer.getChildren().clear();
 
         // Check for corrupt files (FR-20)
         List<WorkflowRepository.CorruptWorkflowFile> corrupt = repository.getCorruptFiles();
@@ -120,15 +181,101 @@ public final class WorkflowsView {
             alertContainer.getChildren().add(box);
         }
 
-        List<Workflow> workflows = repository.findAll();
-        if (workflows.isEmpty()) {
-            listContainer.getChildren().add(createEmptyState());
+        allWorkflowsCache = repository.findAll();
+        updateTagDropdown();
+        applyFilterAndRender();
+    }
+
+    private void updateTagDropdown() {
+        String currentSelection = tagFilterCombo.getValue();
+        tagFilterCombo.getItems().clear();
+        tagFilterCombo.getItems().add("All tags");
+
+        Map<String, Integer> counts = WorkflowFilter.countTags(allWorkflowsCache);
+        for (var entry : counts.entrySet()) {
+            tagFilterCombo.getItems().add(entry.getKey() + " (" + entry.getValue() + ")");
+        }
+
+        if (currentSelection != null && tagFilterCombo.getItems().contains(currentSelection)) {
+            tagFilterCombo.setValue(currentSelection);
         } else {
-            for (Workflow wf : workflows) {
+            tagFilterCombo.setValue("All tags");
+        }
+    }
+
+    private void applyFilterAndRender() {
+        listContainer.getChildren().clear();
+
+        if (allWorkflowsCache.isEmpty()) {
+            resultCountLabel.setText("0 workflows");
+            listContainer.getChildren().add(createEmptyState());
+            return;
+        }
+
+        String rawTag = tagFilterCombo.getValue();
+        String selectedTag = "All tags";
+        if (rawTag != null && !rawTag.isBlank() && !rawTag.equals("All tags")) {
+            int parenIdx = rawTag.lastIndexOf(" (");
+            selectedTag = parenIdx > 0 ? rawTag.substring(0, parenIdx).trim() : rawTag.trim();
+        }
+
+        String query = searchField.getText();
+        WorkflowFilter.SortOption sortOption = WorkflowFilter.SortOption.fromDisplayName(sortCombo.getValue());
+
+        // Build last run timestamps map from facade run history
+        Map<WorkflowId, Instant> lastRunMap = new HashMap<>();
+        for (RunRecord run : facade.getRuns()) {
+            if (!lastRunMap.containsKey(run.workflowId())) {
+                lastRunMap.put(run.workflowId(), run.startedAt());
+            }
+        }
+
+        List<Workflow> filtered = WorkflowFilter.filter(
+                allWorkflowsCache,
+                query,
+                selectedTag,
+                sortOption,
+                lastRunMap
+        );
+
+        resultCountLabel.setText(filtered.size() + " of " + allWorkflowsCache.size() + " workflow" + (allWorkflowsCache.size() == 1 ? "" : "s"));
+
+        if (filtered.isEmpty()) {
+            listContainer.getChildren().add(createNoMatchesState(query != null ? query.trim() : ""));
+        } else {
+            for (Workflow wf : filtered) {
                 listContainer.getChildren().add(createWorkflowCard(wf));
             }
             UiMotion.staggerFadeIn(listContainer.getChildren());
         }
+    }
+
+    private Node createNoMatchesState(String query) {
+        VBox empty = new VBox(12);
+        empty.setAlignment(Pos.CENTER);
+        empty.setPadding(new Insets(56, 24, 56, 24));
+        empty.getStyleClass().add("card");
+
+        Label header = new Label("No workflows match");
+        header.getStyleClass().add("section-title");
+
+        String msg = query.isEmpty()
+                ? "No workflows match the selected tag filter."
+                : "No workflows matched '" + query + "'.";
+        Label sub = new Label(msg);
+        sub.getStyleClass().add("secondary-text");
+
+        Button clearBtn = new Button("Clear filters");
+        clearBtn.getStyleClass().add("button-secondary");
+        UiMotion.animateHover(clearBtn);
+        clearBtn.setOnAction(e -> {
+            searchField.clear();
+            tagFilterCombo.setValue("All tags");
+            applyFilterAndRender();
+        });
+
+        empty.getChildren().addAll(header, sub, clearBtn);
+        return empty;
     }
 
     private Node createEmptyState() {
@@ -159,13 +306,33 @@ public final class WorkflowsView {
         row.setAlignment(Pos.CENTER_LEFT);
 
         VBox titleBox = new VBox(3);
+
+        HBox nameRow = new HBox(8);
+        nameRow.setAlignment(Pos.CENTER_LEFT);
+
         Label name = new Label(wf.name());
         name.getStyleClass().add("body-text");
         name.setStyle("-fx-font-weight: bold; -fx-font-size: 15px;");
+        nameRow.getChildren().add(name);
+
+        // Tags as small rounded-rectangle labels (8 px radius, sand background, ink text)
+        if (!wf.tags().isEmpty()) {
+            int maxVisible = Math.min(3, wf.tags().size());
+            for (int i = 0; i < maxVisible; i++) {
+                Label tagChip = new Label(wf.tags().get(i).value());
+                tagChip.getStyleClass().add("tag-chip");
+                nameRow.getChildren().add(tagChip);
+            }
+            if (wf.tags().size() > 3) {
+                Label moreChip = new Label("+" + (wf.tags().size() - 3));
+                moreChip.getStyleClass().add("tag-chip");
+                nameRow.getChildren().add(moreChip);
+            }
+        }
 
         Label summaryLabel = new Label(formatWorkflowSummary(wf));
         summaryLabel.getStyleClass().add("secondary-text");
-        titleBox.getChildren().addAll(name, summaryLabel);
+        titleBox.getChildren().addAll(nameRow, summaryLabel);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -182,6 +349,8 @@ public final class WorkflowsView {
                         .trigger(wf.trigger())
                         .conditions(wf.conditionSpec().orElse(null))
                         .actions(wf.actions())
+                        .tags(wf.tags())
+                        .updatedAt(wf.updatedAt())
                         .build());
             } else {
                 facade.disableWorkflow(wf.id());
@@ -192,6 +361,8 @@ public final class WorkflowsView {
                         .trigger(wf.trigger())
                         .conditions(wf.conditionSpec().orElse(null))
                         .actions(wf.actions())
+                        .tags(wf.tags())
+                        .updatedAt(wf.updatedAt())
                         .build());
             }
         });
@@ -225,6 +396,8 @@ public final class WorkflowsView {
                     .trigger(wf.trigger())
                     .conditions(wf.conditionSpec().orElse(null))
                     .actions(wf.actions())
+                    .tags(wf.tags())
+                    .updatedAt(Instant.now())
                     .build();
             repository.save(duplicate);
             facade.registerWorkflow(duplicate);
@@ -341,5 +514,25 @@ public final class WorkflowsView {
 
     public Node getNode() {
         return root;
+    }
+
+    public TextField getSearchField() {
+        return searchField;
+    }
+
+    public ComboBox<String> getTagFilterCombo() {
+        return tagFilterCombo;
+    }
+
+    public ComboBox<String> getSortCombo() {
+        return sortCombo;
+    }
+
+    public Label getResultCountLabel() {
+        return resultCountLabel;
+    }
+
+    public VBox getListContainer() {
+        return listContainer;
     }
 }

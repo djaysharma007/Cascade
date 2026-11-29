@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -63,6 +64,8 @@ public final class WorkflowPortabilityService {
                 .trigger(imported.trigger())
                 .conditions(imported.conditionSpec().orElse(null))
                 .actions(imported.actions())
+                .tags(imported.tags())
+                .updatedAt(imported.updatedAt().equals(Instant.EPOCH) ? Instant.now() : imported.updatedAt())
                 .build();
 
         repository.save(validated);

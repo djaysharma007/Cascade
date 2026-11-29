@@ -158,7 +158,8 @@ Every type states its guarantee as a sentence before any field is written. Value
 | --- | --- | --- |
 | `WorkflowId`, `RunId`, `EventId` | Record over a UUID | An id is never null and two ids are equal only if their UUIDs are equal; they are never interchangeable |
 | `PluginId` | Record over a string | A plugin id is 3 to 40 lowercase letters, digits or hyphens and starts with a letter |
-| `Workflow` | Immutable record, built only through `WorkflowBuilder` | A workflow has a non-blank name of at most 80 characters, exactly one trigger spec and at least one action spec, and none of its lists can change after construction |
+| `Workflow` | Immutable record, built only through `WorkflowBuilder` | A workflow has a non-blank name of at most 80 characters, exactly one trigger spec, at least one action spec, and at most five distinct tags, and none of its lists can change after construction |
+| `Tag` | Immutable record over a normalized string | A tag is a trimmed, lowercase string of 1 to 24 characters containing only letters, digits, spaces, and hyphens |
 | `PluginSpec` | Record | A spec names a plugin id and holds an unmodifiable copy of its parameters |
 | `ParamSpec` | Record | A parameter has a name, a type, a required flag and a default that matches its type |
 | `Event` | Record | An event has an id, a timestamp and an unmodifiable payload, and is never mutated after creation |
@@ -587,4 +588,14 @@ The v1.1 upgrade elevates Cascade into a premium desktop automation application 
    - `Ctrl+K` quick navigation and action launcher.
    - Dedicated Settings view for concurrency limits, timeouts, retries, motion preferences, and tray behavior.
    - Workflow import and export as JSON files.
+
+## 19. v1.3 upgrade
+
+Version 1.3 extends Cascade with workflow organization and discovery, expanded OS and filesystem triggers, and persistent productivity statistics while strictly preserving the v1.2 visual refresh and layered architecture.
+
+### 19.1 Workflow Tags and Search
+- **Domain Model**: Validated `Tag` value type (trimmed, lowercase, 1 to 24 characters, letters, digits, spaces, and hyphens). A `Workflow` holds up to 5 distinct tags and an edit timestamp (`updatedAt`), while staying immutable and built via `WorkflowBuilder`.
+- **Persistence**: Optional `tags` and `updatedAt` JSON fields remain compatible with `schemaVersion: 1`, so stored v1.2 workflow files without them continue loading cleanly.
+- **Editor**: Inline Tags field below the workflow name supporting Enter or comma entry, per-tag removal control, and live suggestions from existing workflow tags.
+- **Workflows List**: Search input (`Ctrl+F` focus shortcut, 150 ms debounce) matching workflow name, tags, and plugin display names; tag filter dropdown with counts; sort dropdown (`Name`, `Last run`, `Recently edited`); result count display; rounded tag badges (`8 px` radius, sand fill, ink text, max 3 visible plus `+N`); clear empty match state with `Clear filters`; backed by pure `WorkflowFilter`.
 

@@ -4,6 +4,7 @@ import io.github.djaysharma007.cascade.core.ConditionSpec;
 import io.github.djaysharma007.cascade.core.Event;
 import io.github.djaysharma007.cascade.core.PluginCategory;
 import io.github.djaysharma007.cascade.core.PluginSpec;
+import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
@@ -15,29 +16,41 @@ import io.github.djaysharma007.cascade.ui.components.DynamicFormBuilder;
 import io.github.djaysharma007.cascade.ui.components.PluginDisplayNameResolver;
 import io.github.djaysharma007.cascade.ui.components.ToggleSwitch;
 import io.github.djaysharma007.cascade.ui.components.UiMotion;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Visual flow editor displaying triggers, conditions, and actions as connected step cards
@@ -55,6 +68,13 @@ public final class WorkflowEditorView {
     private final TextField nameField = new TextField();
     private final Label nameErrorLabel = new Label();
     private final ToggleSwitch enabledSwitch = new ToggleSwitch(true);
+
+    // Tags
+    private final List<Tag> currentTags = new ArrayList<>();
+    private final FlowPane tagsChipsPane = new FlowPane(6, 6);
+    private final TextField tagInputField = new TextField();
+    private final Label tagErrorLabel = new Label();
+    private final ContextMenu tagSuggestionsMenu = new ContextMenu();
 
     // Trigger
     private ComboBox<String> triggerSelector;
@@ -202,8 +222,156 @@ public final class WorkflowEditorView {
         nameErrorLabel.setVisible(false);
         nameErrorLabel.setManaged(false);
 
-        metaCard.getChildren().addAll(metaHeader, nameLabel, nameField, nameErrorLabel);
+        // Tags Section
+        Label tagsLabel = new Label("Tags (up to 5)");
+        tagsLabel.getStyleClass().add("secondary-text");
+
+        tagInputField.getStyleClass().add("text-input");
+        tagInputField.setPromptText("Type a tag and press Enter or comma (e.g. finance, backup)...");
+        tagInputField.setOnKeyPressed(this::handleTagInputKeyPress);
+        tagInputField.textProperty().addListener((obs, oldV, newV) -> updateTagSuggestions(newV));
+
+        tagErrorLabel.getStyleClass().add("field-error-label");
+        tagErrorLabel.setVisible(false);
+        tagErrorLabel.setManaged(false);
+
+        VBox tagsBox = new VBox(6);
+        tagsBox.getChildren().addAll(tagsLabel, tagsChipsPane, tagInputField, tagErrorLabel);
+
+        metaCard.getChildren().addAll(metaHeader, nameLabel, nameField, nameErrorLabel, tagsBox);
         return metaCard;
+    }
+
+    private void handleTagInputKeyPress(KeyEvent event) {
+        if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.COMMA) {
+            event.consume();
+            commitTagInput();
+        }
+    }
+
+    private void commitTagInput() {
+        String text = tagInputField.getText();
+        if (text == null) {
+            return;
+        }
+        String clean = text.replace(',', ' ').trim();
+        if (clean.isEmpty()) {
+            return;
+        }
+
+        if (currentTags.size() >= Workflow.MAX_TAGS) {
+            showTagError("A workflow may have at most 5 tags.");
+            return;
+        }
+
+        try {
+            Tag tag = Tag.of(clean);
+            if (currentTags.contains(tag)) {
+                showTagError("Tag '" + tag.value() + "' has already been added.");
+                return;
+            }
+            currentTags.add(tag);
+            tagInputField.clear();
+            tagErrorLabel.setVisible(false);
+            tagErrorLabel.setManaged(false);
+            hideTagSuggestions();
+            renderTagChips();
+        } catch (IllegalArgumentException e) {
+            showTagError(e.getMessage());
+        }
+    }
+
+    private void showTagError(String message) {
+        tagErrorLabel.setText(message);
+        tagErrorLabel.setVisible(true);
+        tagErrorLabel.setManaged(true);
+    }
+
+    private void renderTagChips() {
+        tagsChipsPane.getChildren().clear();
+        for (Tag tag : currentTags) {
+            HBox chip = new HBox(4);
+            chip.setAlignment(Pos.CENTER_LEFT);
+            chip.getStyleClass().add("tag-chip");
+
+            Label tagText = new Label(tag.value());
+            tagText.setStyle("-fx-text-fill: -color-ink; -fx-font-size: 11px; -fx-font-weight: bold;");
+
+            Button removeBtn = new Button("×");
+            removeBtn.getStyleClass().add("tag-remove-button");
+            removeBtn.setOnAction(e -> {
+                currentTags.remove(tag);
+                tagErrorLabel.setVisible(false);
+                tagErrorLabel.setManaged(false);
+                renderTagChips();
+            });
+
+            chip.getChildren().addAll(tagText, removeBtn);
+            tagsChipsPane.getChildren().add(chip);
+        }
+        tagsChipsPane.setVisible(!currentTags.isEmpty());
+        tagsChipsPane.setManaged(!currentTags.isEmpty());
+    }
+
+    private void hideTagSuggestions() {
+        if (Platform.isFxApplicationThread()) {
+            tagSuggestionsMenu.hide();
+        } else {
+            Platform.runLater(tagSuggestionsMenu::hide);
+        }
+    }
+
+    private void updateTagSuggestions(String query) {
+        tagErrorLabel.setVisible(false);
+        tagErrorLabel.setManaged(false);
+
+        if (query == null || query.trim().isEmpty() || currentTags.size() >= Workflow.MAX_TAGS) {
+            hideTagSuggestions();
+            return;
+        }
+
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        Set<String> existingTags = repository.findAll().stream()
+                .flatMap(wf -> wf.tags().stream())
+                .map(Tag::value)
+                .collect(Collectors.toSet());
+
+        List<String> matches = existingTags.stream()
+                .filter(t -> t.contains(q) && currentTags.stream().noneMatch(ct -> ct.value().equalsIgnoreCase(t)))
+                .sorted()
+                .limit(5)
+                .toList();
+
+        if (matches.isEmpty()) {
+            hideTagSuggestions();
+            return;
+        }
+
+        tagSuggestionsMenu.getItems().clear();
+        for (String match : matches) {
+            MenuItem item = new MenuItem(match);
+            item.setOnAction(e -> {
+                try {
+                    currentTags.add(Tag.of(match));
+                    tagInputField.clear();
+                    hideTagSuggestions();
+                    renderTagChips();
+                } catch (Exception ignored) {}
+            });
+            tagSuggestionsMenu.getItems().add(item);
+        }
+
+        if (tagInputField.getScene() != null && tagInputField.isFocused()) {
+            if (Platform.isFxApplicationThread()) {
+                tagSuggestionsMenu.show(tagInputField, Side.BOTTOM, 0, 2);
+            } else {
+                Platform.runLater(() -> {
+                    if (tagInputField.getScene() != null && tagInputField.isFocused()) {
+                        tagSuggestionsMenu.show(tagInputField, Side.BOTTOM, 0, 2);
+                    }
+                });
+            }
+        }
     }
 
     private void buildTriggerCard() {
@@ -553,9 +721,12 @@ public final class WorkflowEditorView {
     }
 
     private void populateFields() {
+        currentTags.clear();
         if (existingWorkflow != null) {
             nameField.setText(existingWorkflow.name());
             enabledSwitch.setSelected(existingWorkflow.enabled());
+            currentTags.addAll(existingWorkflow.tags());
+            renderTagChips();
 
             String trigId = existingWorkflow.trigger().pluginId().value();
             triggerSelector.setValue(trigId);
@@ -591,6 +762,7 @@ public final class WorkflowEditorView {
                 onTriggerChanged();
             }
             addActionEntry("print-message", Map.of("text", "Processed file"));
+            renderTagChips();
         }
     }
 
@@ -663,6 +835,8 @@ public final class WorkflowEditorView {
                 .trigger(triggerSpec)
                 .conditions(conditionSpec)
                 .actions(actionSpecs)
+                .tags(currentTags)
+                .updatedAt(Instant.now())
                 .build();
     }
 
@@ -750,5 +924,22 @@ public final class WorkflowEditorView {
             list.add(ae.selector.getValue());
         }
         return list;
+    }
+
+    public List<Tag> getCurrentTags() {
+        return List.copyOf(currentTags);
+    }
+
+    public void addTag(String tag) {
+        tagInputField.setText(tag);
+        commitTagInput();
+    }
+
+    public TextField getTagInputField() {
+        return tagInputField;
+    }
+
+    public Label getTagErrorLabel() {
+        return tagErrorLabel;
     }
 }

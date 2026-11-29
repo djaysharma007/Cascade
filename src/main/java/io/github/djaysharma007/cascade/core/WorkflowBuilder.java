@@ -1,11 +1,16 @@
 package io.github.djaysharma007.cascade.core;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Builder for immutable {@link Workflow} instances.
+ *
+ * <p>Precondition: valid id, name, trigger, and at least one action must be set before
+ * {@link #build()} is invoked.
+ * <p>Postcondition: {@link #build()} yields a validated, deeply immutable {@link Workflow}.
  */
 public final class WorkflowBuilder {
 
@@ -15,6 +20,8 @@ public final class WorkflowBuilder {
     private PluginSpec trigger;
     private ConditionSpec conditions;
     private final List<PluginSpec> actions = new ArrayList<>();
+    private final List<Tag> tags = new ArrayList<>();
+    private Instant updatedAt = Instant.EPOCH;
 
     WorkflowBuilder() {
     }
@@ -57,7 +64,27 @@ public final class WorkflowBuilder {
         return this;
     }
 
+    public WorkflowBuilder addTag(Tag tag) {
+        Objects.requireNonNull(tag, "tag must not be null");
+        this.tags.add(tag);
+        return this;
+    }
+
+    public WorkflowBuilder tags(List<Tag> tags) {
+        Objects.requireNonNull(tags, "tags must not be null");
+        this.tags.clear();
+        for (Tag tag : tags) {
+            this.tags.add(Objects.requireNonNull(tag, "tag element must not be null"));
+        }
+        return this;
+    }
+
+    public WorkflowBuilder updatedAt(Instant updatedAt) {
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+        return this;
+    }
+
     public Workflow build() {
-        return new Workflow(id, name, enabled, trigger, conditions, actions);
+        return new Workflow(id, name, enabled, trigger, conditions, actions, tags, updatedAt);
     }
 }
