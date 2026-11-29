@@ -615,4 +615,11 @@ Version 1.3 extends Cascade with workflow organization and discovery, expanded O
 - **`idle-for`**: Windows user idle monitoring using Java 25 Foreign Function & Memory (FFM) calling `user32!GetLastInputInfo` and `kernel32!GetTickCount` with no bundled native binaries. Automatically triggers once when idle threshold (1-1440 minutes) is met and resets when user interaction resumes.
 - **Templates**: Pre-built templates added to `TemplateGalleryView`: "Backup USB on insert", "Clean temp after 30 min idle", and "Sort renamed downloads".
 
+### 19.3 Statistics
+- **StatsService**: Centralized background statistics service tracking daily execution metrics, files handled (`move-file`, `copy-file`, `rename-file`, `delete-file`), and estimated human time saved (configurable, default 1.0 minute per completed file operation).
+- **Persistence & Retention**: Persisted atomically via temp-file swap to `~/.cascade/stats.json`. Rolling daily buckets with automatic 400-day retention pruning. Resilient to corrupt or unparseable JSON files by falling back cleanly to empty statistics without failing.
+- **Live Updating & Reversals**: Registers as an `EngineListener` to automatically record completions once per finished run. Seamlessly accounts for run undos via `recordUndo(run)`, subtracting file handling and run counts from the corresponding daily and cumulative buckets.
+- **Dashboard Overview**: Integrated time-range selector (`Today`, `Last 7 days`, `All time`) driving 4 primary KPI cards: Runs in period, Success rate, Files handled, and Estimated time saved. Automatically re-aggregates live as runs finish.
+- **Per-Workflow Stats**: Accessible from Workflows view overflow menu ("View stats"), opening a modal dialog with 4 workflow-specific KPI cards, a 14-day execution activity bar chart (styled with sand `#D9BC9A` bars, a prominent copper `#B77457` highlight for today, and Plex typography), and a tabular log of the last 10 executions showing outcomes and durations.
+
 

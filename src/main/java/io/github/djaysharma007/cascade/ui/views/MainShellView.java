@@ -9,6 +9,7 @@ import io.github.djaysharma007.cascade.engine.EngineListener;
 import io.github.djaysharma007.cascade.engine.RunRecord;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
 import io.github.djaysharma007.cascade.settings.SettingsService;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.ui.components.CommandPaletteDialog;
 import io.github.djaysharma007.cascade.ui.components.ToastOverlay;
 import io.github.djaysharma007.cascade.ui.components.UiMotion;
@@ -28,6 +29,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.nio.file.Path;
+import java.util.Objects;
 
 /**
  * Main application shell containing top bar, navigation sidebar, views, and toast overlay.
@@ -66,18 +68,29 @@ public final class MainShellView implements EngineListener {
     private ActivityView activityView;
     private WorkflowEditorView editorView;
     private SettingsView settingsView;
+    private final io.github.djaysharma007.cascade.stats.StatsService statsService;
 
     public MainShellView(EngineFacade facade, WorkflowRepository repository, PluginRegistry registry) {
-        this(facade, repository, registry, new SettingsService(Path.of(System.getProperty("user.home"), ".cascade", "settings.json")));
+        this(facade, repository, registry,
+                new SettingsService(Path.of(System.getProperty("user.home"), ".cascade", "settings.json")),
+                new io.github.djaysharma007.cascade.stats.StatsService(Path.of(System.getProperty("user.home"), ".cascade", "stats.json")));
     }
 
     public MainShellView(EngineFacade facade, WorkflowRepository repository, PluginRegistry registry, SettingsService settingsService) {
+        this(facade, repository, registry, settingsService,
+                new io.github.djaysharma007.cascade.stats.StatsService(Path.of(System.getProperty("user.home"), ".cascade", "stats.json")));
+    }
+
+    public MainShellView(EngineFacade facade, WorkflowRepository repository, PluginRegistry registry, SettingsService settingsService, io.github.djaysharma007.cascade.stats.StatsService statsService) {
         this.facade = facade;
         this.repository = repository;
         this.registry = registry;
         this.settingsService = settingsService;
+        this.statsService = Objects.requireNonNull(statsService);
 
+        facade.setStatsService(statsService);
         facade.addListener(this);
+        facade.addListener(statsService);
         initViews();
         buildShell();
         updateEngineStatus(facade.isRunning());
@@ -88,6 +101,7 @@ public final class MainShellView implements EngineListener {
         dashboardView = new DashboardView(
                 facade,
                 repository,
+                statsService,
                 this::showActivityView,
                 this::showWorkflowsView,
                 this::openNewWorkflowEditor
@@ -95,6 +109,7 @@ public final class MainShellView implements EngineListener {
         workflowsView = new WorkflowsView(
                 facade,
                 repository,
+                statsService,
                 this::openNewWorkflowEditor,
                 this::openEditWorkflowEditor
         );
