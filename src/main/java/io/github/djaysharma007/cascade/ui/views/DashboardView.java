@@ -33,6 +33,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Overview screen displaying live KPI cards, time-range filtering (Today | Last 7 days | All time),
@@ -285,6 +287,26 @@ public final class DashboardView {
     }
 
     public void refresh() {
+        if (Platform.isFxApplicationThread()) {
+            refreshUi();
+        } else {
+            CountDownLatch latch = new CountDownLatch(1);
+            Platform.runLater(() -> {
+                try {
+                    refreshUi();
+                } finally {
+                    latch.countDown();
+                }
+            });
+            try {
+                latch.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private void refreshUi() {
         AggregateStats stats = statsService.getAggregateStats(currentTimeRange);
 
         runsTitle.setText(switch (currentTimeRange) {
