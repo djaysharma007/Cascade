@@ -36,6 +36,8 @@ public record WorkflowTemplate(
                 .trigger(templateWorkflow.trigger())
                 .conditions(templateWorkflow.conditionSpec().orElse(null))
                 .actions(templateWorkflow.actions())
+                .tags(templateWorkflow.tags())
+                .updatedAt(java.time.Instant.now())
                 .build();
     }
 }

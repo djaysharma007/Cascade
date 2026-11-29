@@ -355,6 +355,39 @@
     -fx-background-color: -color-cream;
 }
 
+/* Tag Chips: 8px radius, sand background, ink text, no decorative icons */
+.tag-chip {
+    -fx-background-color: -color-sand;
+    -fx-border-color: derive(#D9BC9A, -15%);
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 2px 8px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-ink;
+    -fx-alignment: CENTER;
+}
+
+.tag-remove-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-ink;
+    -fx-padding: 0 0 0 4px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.tag-remove-button:hover {
+    -fx-text-fill: -color-error;
+}
+
+.tag-count-label {
+    -fx-font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: -color-text-secondary;
+}
+
 /* Status Chips: Text only, 8px radius, lightly tinted background with deep-toned text */
 .chip {
     -fx-background-radius: 8px;

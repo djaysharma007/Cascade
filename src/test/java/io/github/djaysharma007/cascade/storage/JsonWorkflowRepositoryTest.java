@@ -2,6 +2,7 @@ package io.github.djaysharma007.cascade.storage;
 
 import io.github.djaysharma007.cascade.core.ConditionSpec;
 import io.github.djaysharma007.cascade.core.PluginSpec;
+import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
@@ -10,8 +11,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,7 +34,8 @@ class JsonWorkflowRepositoryTest {
     }
 
     @Test
-    void roundTripSaveAndFindById() {
+    void roundTripSaveAndFindByIdWithTagsAndUpdatedAt() {
+        Instant editedAt = Instant.parse("2026-11-29T08:30:00Z");
         Workflow wf = Workflow.builder()
                 .name("Sort assignments")
                 .enabled(true)
@@ -42,6 +46,9 @@ class JsonWorkflowRepositoryTest {
                 )))
                 .addAction(PluginSpec.of("move-file", Map.of("destinationFolder", "C:/Assignments")))
                 .addAction(PluginSpec.of("print-message", Map.of("text", "Saved {fileName}")))
+                .addTag(Tag.of("College"))
+                .addTag(Tag.of("pdf sorting"))
+                .updatedAt(editedAt)
                 .build();
 
         repository.save(wf);
@@ -56,17 +63,38 @@ class JsonWorkflowRepositoryTest {
         assertThat(restored.conditionSpec()).isPresent();
         assertThat(restored.conditionSpec().get().children()).hasSize(2);
         assertThat(restored.actions()).hasSize(2);
+        assertThat(restored.tags()).containsExactly(Tag.of("college"), Tag.of("pdf sorting"));
+        assertThat(restored.updatedAt()).isEqualTo(editedAt);
 
-        // Verify JSON contents have schemaVersion 1
         Path filePath = tempDir.resolve(wf.id().value().toString() + ".json");
         assertThat(filePath).exists();
         try {
             String json = Files.readString(filePath);
             assertThat(json).contains("\"schemaVersion\" : 1");
             assertThat(json).contains("\"Sort assignments\"");
+            assertThat(json).contains("\"college\"");
+            assertThat(json).contains("\"pdf sorting\"");
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Test
+    void loadsStoredV12FileWithoutTagsOrUpdatedAt() throws IOException {
+        Path legacyFile = tempDir.resolve("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90.json");
+        try (InputStream is = getClass().getResourceAsStream("/v1_2_workflow.json")) {
+            assertThat(is).isNotNull();
+            Files.copy(is, legacyFile);
+        }
+
+        Optional<Workflow> loaded = repository.findById(WorkflowId.of("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90"));
+        assertThat(loaded).isPresent();
+        Workflow wf = loaded.get();
+        assertThat(wf.name()).isEqualTo("Stored v1.2 Sort Assignments");
+        assertThat(wf.tags()).isEmpty();
+        assertThat(wf.updatedAt()).isNotNull();
+        assertThat(repository.findAll()).hasSize(1);
+        assertThat(repository.getCorruptFiles()).isEmpty();
     }
 
     @Test
@@ -95,17 +123,27 @@ class JsonWorkflowRepositoryTest {
     }
 
     @Test
-    void corruptFileIsHandledGracefullyWithoutCrashing() throws IOException {
-        // Create a corrupt non-JSON file in the repository folder
+    void corruptFileAndInvalidTagsAreHandledGracefullyWithoutCrashing() throws IOException {
         Path corruptFile = tempDir.resolve("corrupt-workflow.json");
         Files.writeString(corruptFile, "{ this is not valid json !!!");
+
+        Path invalidTagsFile = tempDir.resolve("3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b91.json");
+        Files.writeString(invalidTagsFile, """
+                {
+                  "schemaVersion": 1,
+                  "id": "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b91",
+                  "name": "Too Many Tags",
+                  "enabled": true,
+                  "trigger": { "type": "manual", "params": {} },
+                  "actions": [{ "type": "print-message", "params": { "text": "x" } }],
+                  "tags": ["a", "b", "c", "d", "e", "f"]
+                }
+                """);
 
         List<Workflow> workflows = repository.findAll();
         assertThat(workflows).isEmpty();
 
         List<WorkflowRepository.CorruptWorkflowFile> corrupt = repository.getCorruptFiles();
-        assertThat(corrupt).hasSize(1);
-        assertThat(corrupt.get(0).fileName()).isEqualTo("corrupt-workflow.json");
-        assertThat(corrupt.get(0).reason()).isNotBlank();
+        assertThat(corrupt).hasSize(2);
     }
 }

@@ -2,6 +2,7 @@ package io.github.djaysharma007.cascade.storage;
 
 import io.github.djaysharma007.cascade.core.ConditionSpec;
 import io.github.djaysharma007.cascade.core.PluginSpec;
+import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
@@ -52,6 +53,8 @@ class WorkflowPortabilityServiceTest {
                 )))
                 .addAction(PluginSpec.of("move-file", Map.of("destination", "C:\\Archive")))
                 .addAction(PluginSpec.of("desktop-notification", Map.of("title", "Invoice Saved", "message", "File organized")))
+                .addTag(Tag.of("Finance"))
+                .addTag(Tag.of("invoices"))
                 .build();
 
         Path exportFile = tempDir.resolve("exported_invoice.json");
@@ -74,6 +77,7 @@ class WorkflowPortabilityServiceTest {
         assertThat(imported.actions()).hasSize(2);
         assertThat(imported.actions().get(0).pluginId().value()).isEqualTo("move-file");
         assertThat(imported.actions().get(1).pluginId().value()).isEqualTo("desktop-notification");
+        assertThat(imported.tags()).containsExactly(Tag.of("finance"), Tag.of("invoices"));
 
         // Verify it was saved to repository and registered in facade
         assertThat(repository.findById(imported.id())).isPresent();
