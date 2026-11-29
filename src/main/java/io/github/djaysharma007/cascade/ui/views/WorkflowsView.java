@@ -7,6 +7,7 @@ import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
 import io.github.djaysharma007.cascade.engine.RunRecord;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.storage.WorkflowPortabilityService;
 import io.github.djaysharma007.cascade.ui.components.PluginDisplayNameResolver;
 import io.github.djaysharma007.cascade.ui.components.ToggleSwitch;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -50,6 +52,7 @@ public final class WorkflowsView {
 
     private final EngineFacade facade;
     private final WorkflowRepository repository;
+    private final StatsService statsService;
     private final Runnable onNewWorkflow;
     private final Consumer<Workflow> onEditWorkflow;
 
@@ -71,8 +74,19 @@ public final class WorkflowsView {
             Runnable onNewWorkflow,
             Consumer<Workflow> onEditWorkflow
     ) {
+        this(facade, repository, new StatsService(), onNewWorkflow, onEditWorkflow);
+    }
+
+    public WorkflowsView(
+            EngineFacade facade,
+            WorkflowRepository repository,
+            StatsService statsService,
+            Runnable onNewWorkflow,
+            Consumer<Workflow> onEditWorkflow
+    ) {
         this.facade = facade;
         this.repository = repository;
+        this.statsService = Objects.requireNonNull(statsService);
         this.onNewWorkflow = onNewWorkflow;
         this.onEditWorkflow = onEditWorkflow;
 
@@ -388,6 +402,9 @@ public final class WorkflowsView {
             alert.showAndWait();
         });
 
+        MenuItem statsItem = new MenuItem("View stats");
+        statsItem.setOnAction(e -> new WorkflowStatsDialog(wf, statsService, facade).showAndWait());
+
         MenuItem duplicateItem = new MenuItem("Duplicate");
         duplicateItem.setOnAction(e -> {
             Workflow duplicate = Workflow.builder()
@@ -410,7 +427,7 @@ public final class WorkflowsView {
         MenuItem deleteItem = new MenuItem("Delete");
         deleteItem.setOnAction(e -> confirmAndDelete(wf));
 
-        moreBtn.getItems().addAll(runItem, duplicateItem, exportItem, deleteItem);
+        moreBtn.getItems().addAll(runItem, statsItem, duplicateItem, exportItem, deleteItem);
 
         row.getChildren().addAll(titleBox, spacer, toggle, editBtn, moreBtn);
         return row;

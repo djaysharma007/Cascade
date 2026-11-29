@@ -94,6 +94,19 @@ public final class EngineFacade {
 
     public void undoRun(RunRecord run) throws IOException {
         undoService.undoRun(run);
+        if (statsService != null) {
+            statsService.recordUndo(run);
+        }
+    }
+
+    private volatile io.github.djaysharma007.cascade.stats.StatsService statsService;
+
+    public void setStatsService(io.github.djaysharma007.cascade.stats.StatsService statsService) {
+        this.statsService = statsService;
+    }
+
+    public io.github.djaysharma007.cascade.stats.StatsService getStatsService() {
+        return statsService;
     }
 
     public UndoService getUndoService() {

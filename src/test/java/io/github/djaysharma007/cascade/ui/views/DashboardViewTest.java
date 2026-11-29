@@ -8,6 +8,7 @@ import io.github.djaysharma007.cascade.engine.EngineFacade;
 import io.github.djaysharma007.cascade.engine.WorkflowEngine;
 import io.github.djaysharma007.cascade.plugins.BuiltinPlugins;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
 import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
@@ -57,9 +58,14 @@ class DashboardViewTest {
         AtomicBoolean wfNavigated = new AtomicBoolean(false);
         AtomicBoolean newWfNavigated = new AtomicBoolean(false);
 
+        StatsService statsService = new StatsService(tempDir.resolve("stats_dir").resolve("test_stats.json"));
+        facade.setStatsService(statsService);
+        facade.addListener(statsService);
+
         DashboardView dashboard = new DashboardView(
                 facade,
                 repo,
+                statsService,
                 () -> actNavigated.set(true),
                 () -> wfNavigated.set(true),
                 () -> newWfNavigated.set(true)

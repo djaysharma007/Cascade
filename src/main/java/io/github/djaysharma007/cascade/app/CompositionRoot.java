@@ -29,6 +29,7 @@ public final class CompositionRoot {
     private final WorkflowEngine engine;
     private final EngineFacade facade;
     private final SettingsService settingsService;
+    private final io.github.djaysharma007.cascade.stats.StatsService statsService;
 
     public CompositionRoot() {
         this(Path.of(System.getProperty("user.home"), ".cascade", "workflows"));
@@ -39,6 +40,10 @@ public final class CompositionRoot {
     }
 
     public CompositionRoot(Path workflowsDir, Path settingsFile) {
+        this(workflowsDir, settingsFile, (workflowsDir.getParent() != null ? workflowsDir.getParent() : Path.of(".")).resolve("stats.json"));
+    }
+
+    public CompositionRoot(Path workflowsDir, Path settingsFile, Path statsFile) {
         log.info("Initializing CompositionRoot with workflows dir: {}", workflowsDir);
         this.registry = new PluginRegistry();
         BuiltinPlugins.registerAll(registry);
@@ -47,8 +52,16 @@ public final class CompositionRoot {
         this.engine = new WorkflowEngine(registry);
         this.facade = new EngineFacade(engine);
         this.settingsService = new SettingsService(settingsFile);
+        this.statsService = new io.github.djaysharma007.cascade.stats.StatsService(statsFile);
+
+        this.facade.setStatsService(statsService);
+        this.facade.addListener(statsService);
 
         loadInitialWorkflows();
+    }
+
+    public io.github.djaysharma007.cascade.stats.StatsService statsService() {
+        return statsService;
     }
 
     private void loadInitialWorkflows() {
