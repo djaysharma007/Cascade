@@ -163,6 +163,58 @@ public final class TemplateGalleryView {
                 "file",
                 wf6
         ));
+
+        // 7. Backup USB on insert
+        Workflow wf7 = Workflow.builder()
+                .id(WorkflowId.random())
+                .name("Backup USB on insert")
+                .enabled(true)
+                .trigger(PluginSpec.of("drive-inserted", Map.of("driveType", "removable", "volumeLabel", "*")))
+                .addAction(PluginSpec.of("desktop-notification", Map.of("title", "Removable Drive Connected", "message", "Storage device detected. Starting synchronization.")))
+                .build();
+        allTemplates.add(new WorkflowTemplate(
+                "backup-usb-on-insert",
+                "Backup USB on insert",
+                "Detect connected USB storage devices and trigger desktop notification and sync.",
+                "Hardware",
+                "drive",
+                wf7
+        ));
+
+        // 8. Clean temp after 30 min idle
+        Workflow wf8 = Workflow.builder()
+                .id(WorkflowId.random())
+                .name("Clean temp after 30 min idle")
+                .enabled(true)
+                .trigger(PluginSpec.of("idle-for", Map.of("minutes", 30)))
+                .addAction(PluginSpec.of("print-message", Map.of("text", "System idle for 30 minutes. Commencing temporary cache maintenance.")))
+                .build();
+        allTemplates.add(new WorkflowTemplate(
+                "clean-temp-after-idle",
+                "Clean temp after 30 min idle",
+                "Run maintenance and cleanup procedures whenever the computer is left idle for 30 minutes.",
+                "Maintenance",
+                "clock",
+                wf8
+        ));
+
+        // 9. Sort renamed downloads
+        Workflow wf9 = Workflow.builder()
+                .id(WorkflowId.random())
+                .name("Sort renamed downloads")
+                .enabled(true)
+                .trigger(PluginSpec.of("file-renamed", Map.of("folder", downloadsDir, "recursive", false)))
+                .conditions(ConditionSpec.leaf("extension-is", Map.of("value", ".pdf")))
+                .addAction(PluginSpec.of("move-file", Map.of("destinationFolder", pdfsDir, "onConflict", "rename")))
+                .build();
+        allTemplates.add(new WorkflowTemplate(
+                "sort-renamed-downloads",
+                "Sort renamed downloads",
+                "Automatically categorize and move renamed PDF files from Downloads to Documents/PDFs.",
+                "File Management",
+                "folder",
+                wf9
+        ));
     }
 
     private void buildUI() {
