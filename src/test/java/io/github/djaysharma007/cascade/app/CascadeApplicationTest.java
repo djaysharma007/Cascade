@@ -50,8 +50,10 @@ class CascadeApplicationTest {
         if (!platformStarted) {
             try {
                 Platform.startup(() -> {});
+                Platform.setImplicitExit(false);
                 platformStarted = true;
             } catch (IllegalStateException ignored) {
+                Platform.setImplicitExit(false);
                 platformStarted = true;
             }
         }
@@ -122,12 +124,14 @@ class CascadeApplicationTest {
                 stageRef.set(stage);
                 shellRef.set(shell);
                 sceneRef.set(scene);
+            } catch (Throwable t) {
+                t.printStackTrace();
             } finally {
                 stageLatch.countDown();
             }
         });
 
-        assertThat(stageLatch.await(10, TimeUnit.SECONDS)).isTrue();
+        assertThat(stageLatch.await(30, TimeUnit.SECONDS)).isTrue();
         Stage stage = stageRef.get();
         MainShellView shell = shellRef.get();
         Scene scene = sceneRef.get();

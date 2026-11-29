@@ -43,6 +43,7 @@ class BuiltinPluginRegistrationTest {
     void expectedPluginsArePresent() {
         List<String> expectedIds = List.of(
                 "manual", "timer", "file-created", "file-modified", "schedule",
+                "file-renamed", "file-deleted", "folder-created", "drive-inserted", "idle-for",
                 "extension-is", "name-contains", "file-size-over", "all-of", "any-of", "not",
                 "move-file", "print-message", "copy-file", "rename-file", "delete-file",
                 "run-program", "desktop-notification", "http-webhook", "send-email"
@@ -54,7 +55,7 @@ class BuiltinPluginRegistrationTest {
                     .isPresent();
         }
 
-        assertThat(registry.findByCategory(PluginCategory.TRIGGER)).hasSize(5);
+        assertThat(registry.findByCategory(PluginCategory.TRIGGER)).hasSize(10);
         assertThat(registry.findByCategory(PluginCategory.CONDITION)).hasSize(6);
         assertThat(registry.findByCategory(PluginCategory.ACTION)).hasSize(9);
     }

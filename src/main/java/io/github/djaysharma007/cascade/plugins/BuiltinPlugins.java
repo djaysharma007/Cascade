@@ -21,8 +21,13 @@ import io.github.djaysharma007.cascade.plugins.conditions.ExtensionIsCondition;
 import io.github.djaysharma007.cascade.plugins.conditions.FileSizeOverCondition;
 import io.github.djaysharma007.cascade.plugins.conditions.NameContainsCondition;
 import io.github.djaysharma007.cascade.plugins.conditions.NotCondition;
+import io.github.djaysharma007.cascade.plugins.triggers.DriveInsertedTrigger;
 import io.github.djaysharma007.cascade.plugins.triggers.FileCreatedTrigger;
+import io.github.djaysharma007.cascade.plugins.triggers.FileDeletedTrigger;
 import io.github.djaysharma007.cascade.plugins.triggers.FileModifiedTrigger;
+import io.github.djaysharma007.cascade.plugins.triggers.FileRenamedTrigger;
+import io.github.djaysharma007.cascade.plugins.triggers.FolderCreatedTrigger;
+import io.github.djaysharma007.cascade.plugins.triggers.IdleForTrigger;
 import io.github.djaysharma007.cascade.plugins.triggers.ManualTrigger;
 import io.github.djaysharma007.cascade.plugins.triggers.ScheduleTrigger;
 import io.github.djaysharma007.cascade.plugins.triggers.TimerTrigger;
@@ -127,6 +132,94 @@ public final class BuiltinPlugins {
                     String time = (String) params.getOrDefault("time", "09:00");
                     String days = (String) params.getOrDefault("days", "daily");
                     return new ScheduleTrigger(time, days);
+                }
+        ));
+
+        registry.register(new PluginDescriptor<>(
+                PluginId.of("file-renamed"),
+                "File renamed",
+                PluginCategory.TRIGGER,
+                FileRenamedTrigger.class,
+                List.of(
+                        ParamSpec.folder("folder", true, null),
+                        ParamSpec.bool("recursive", false, false)
+                ),
+                Set.of("oldName", "oldPath", "fileName", "filePath", "fileSize", "modifiedAt"),
+                Set.of(),
+                params -> {
+                    String folder = (String) params.get("folder");
+                    Boolean rec = (Boolean) params.getOrDefault("recursive", false);
+                    return new FileRenamedTrigger(folder != null ? folder : ".", rec);
+                }
+        ));
+
+        registry.register(new PluginDescriptor<>(
+                PluginId.of("file-deleted"),
+                "File deleted",
+                PluginCategory.TRIGGER,
+                FileDeletedTrigger.class,
+                List.of(
+                        ParamSpec.folder("folder", true, null),
+                        ParamSpec.bool("recursive", false, false)
+                ),
+                Set.of("fileName", "filePath", "deletedAt"),
+                Set.of(),
+                params -> {
+                    String folder = (String) params.get("folder");
+                    Boolean rec = (Boolean) params.getOrDefault("recursive", false);
+                    return new FileDeletedTrigger(folder != null ? folder : ".", rec);
+                }
+        ));
+
+        registry.register(new PluginDescriptor<>(
+                PluginId.of("folder-created"),
+                "Folder created",
+                PluginCategory.TRIGGER,
+                FolderCreatedTrigger.class,
+                List.of(
+                        ParamSpec.folder("folder", true, null),
+                        ParamSpec.bool("recursive", false, false)
+                ),
+                Set.of("folderName", "folderPath", "createdAt"),
+                Set.of(),
+                params -> {
+                    String folder = (String) params.get("folder");
+                    Boolean rec = (Boolean) params.getOrDefault("recursive", false);
+                    return new FolderCreatedTrigger(folder != null ? folder : ".", rec);
+                }
+        ));
+
+        registry.register(new PluginDescriptor<>(
+                PluginId.of("drive-inserted"),
+                "Drive inserted",
+                PluginCategory.TRIGGER,
+                DriveInsertedTrigger.class,
+                List.of(
+                        ParamSpec.choice("driveType", false, "removable", List.of("removable", "fixed", "all")),
+                        ParamSpec.text("volumeLabel", false, "*")
+                ),
+                Set.of("driveRoot", "volumeLabel", "totalBytes", "usableBytes"),
+                Set.of(),
+                params -> {
+                    String driveType = (String) params.getOrDefault("driveType", "removable");
+                    String volumeLabel = (String) params.getOrDefault("volumeLabel", "*");
+                    return new DriveInsertedTrigger(driveType, volumeLabel);
+                }
+        ));
+
+        registry.register(new PluginDescriptor<>(
+                PluginId.of("idle-for"),
+                "Idle for",
+                PluginCategory.TRIGGER,
+                IdleForTrigger.class,
+                List.of(
+                        ParamSpec.number("minutes", true, 5)
+                ),
+                Set.of("idleMinutes", "firedAt"),
+                Set.of(),
+                params -> {
+                    Number minutes = (Number) params.getOrDefault("minutes", 5);
+                    return new IdleForTrigger(minutes.longValue());
                 }
         ));
 

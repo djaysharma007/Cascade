@@ -195,6 +195,13 @@ Each plugin declares a `@Plugin(id, displayName, category)` annotation and a lis
 | Trigger | `manual` | Manual | `label` (text, optional) | provides none |
 | Trigger | `timer` | Timer | `intervalSeconds` (number, 1 or more), `fireImmediately` (yes/no, default no) | provides `firedAt` |
 | Trigger | `file-created` | File created | `folder` (folder, must exist), `recursive` (yes/no, default no) | provides `fileName`, `filePath`, `fileSize` |
+| Trigger | `file-modified` | File modified | `folder` (folder, must exist), `recursive` (yes/no, default no) | provides `fileName`, `filePath`, `fileSize`, `modifiedAt` |
+| Trigger | `file-renamed` | File renamed | `folder` (folder, must exist), `recursive` (yes/no, default no) | provides `oldName`, `oldPath`, `fileName`, `filePath`, `fileSize`, `modifiedAt` |
+| Trigger | `file-deleted` | File deleted | `folder` (folder, must exist), `recursive` (yes/no, default no) | provides `fileName`, `filePath`, `deletedAt` |
+| Trigger | `folder-created` | Folder created | `folder` (folder, must exist), `recursive` (yes/no, default no) | provides `folderName`, `folderPath`, `createdAt` |
+| Trigger | `drive-inserted` | Drive inserted | `driveType` (choice: removable, fixed, all; default removable), `volumeLabel` (text, default *) | provides `driveRoot`, `volumeLabel`, `totalBytes`, `usableBytes` |
+| Trigger | `idle-for` | Idle for | `minutes` (number, 1 to 1440) | provides `idleMinutes`, `firedAt` |
+| Trigger | `schedule` | Schedule | `time` (text), `days` (choice: daily, weekdays, weekends, etc.) | provides `firedAt`, `scheduledTime`, `schedulePattern` |
 | Condition | `extension-is` | Extension is | `value` (text, such as `.pdf`, case-insensitive) | requires `fileName` |
 | Condition | `name-contains` | Name contains | `text` (text), `caseSensitive` (yes/no, default no) | requires `fileName` |
 | Condition | `file-size-over` | File size over | `megabytes` (number, above 0) | requires `fileSize` |
@@ -598,4 +605,14 @@ Version 1.3 extends Cascade with workflow organization and discovery, expanded O
 - **Persistence**: Optional `tags` and `updatedAt` JSON fields remain compatible with `schemaVersion: 1`, so stored v1.2 workflow files without them continue loading cleanly.
 - **Editor**: Inline Tags field below the workflow name supporting Enter or comma entry, per-tag removal control, and live suggestions from existing workflow tags.
 - **Workflows List**: Search input (`Ctrl+F` focus shortcut, 150 ms debounce) matching workflow name, tags, and plugin display names; tag filter dropdown with counts; sort dropdown (`Name`, `Last run`, `Recently edited`); result count display; rounded tag badges (`8 px` radius, sand fill, ink text, max 3 visible plus `+N`); clear empty match state with `Clear filters`; backed by pure `WorkflowFilter`.
+
+### 19.2 More Triggers
+- **FolderWatcherHub**: Clean, reusable central directory watching engine sharing `WatchService` registration, virtual thread file stabilization, debounce, temporary/ignored artifact filtering, and rename pairing.
+- **`file-renamed`**: Reliably detects Windows rename sequences by pairing `ENTRY_DELETE` and `ENTRY_CREATE` events occurring within ~300 ms with matching size and timestamp. Emits `oldName`, `oldPath`, `fileName`, `filePath`, `fileSize`, and `modifiedAt`.
+- **`file-deleted`**: Detects file deletion while automatically suppressing the delete notification whenever a rename pairing is resolved for the same file event. Emits `fileName`, `filePath`, and `deletedAt`.
+- **`folder-created`**: Watches for new directory creations and emits `folderName`, `folderPath`, and `createdAt`.
+- **`drive-inserted`**: Pluggable storage volume detection via `DriveScanner` (supporting `FileStore` volume scanning on Windows and fakes for testing). Emits `driveRoot`, `volumeLabel`, `totalBytes`, and `usableBytes`.
+- **`idle-for`**: Windows user idle monitoring using Java 25 Foreign Function & Memory (FFM) calling `user32!GetLastInputInfo` and `kernel32!GetTickCount` with no bundled native binaries. Automatically triggers once when idle threshold (1-1440 minutes) is met and resets when user interaction resumes.
+- **Templates**: Pre-built templates added to `TemplateGalleryView`: "Backup USB on insert", "Clean temp after 30 min idle", and "Sort renamed downloads".
+
 
