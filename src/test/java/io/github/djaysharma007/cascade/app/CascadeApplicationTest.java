@@ -4,16 +4,12 @@ import io.github.djaysharma007.cascade.core.Event;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
-import io.github.djaysharma007.cascade.engine.WorkflowEngine;
-import io.github.djaysharma007.cascade.plugins.BuiltinPlugins;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
-import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
 import io.github.djaysharma007.cascade.ui.components.ToggleSwitch;
 import io.github.djaysharma007.cascade.ui.views.ActivityView;
 import io.github.djaysharma007.cascade.ui.views.MainShellView;
-import io.github.djaysharma007.cascade.ui.views.WorkflowEditorView;
-import io.github.djaysharma007.cascade.ui.views.WorkflowsView;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -110,7 +106,13 @@ class CascadeApplicationTest {
         Platform.runLater(() -> {
             try {
                 Stage stage = new Stage();
-                MainShellView shell = new MainShellView(facade, repository, registry);
+                MainShellView shell = new MainShellView(
+                        facade,
+                        repository,
+                        registry,
+                        compRoot.settingsService(),
+                        compRoot.statsService()
+                );
                 Scene scene = new Scene((Parent) shell.getNode(), 1280, 800);
                 String cssUrl = getClass().getResource("/theme/cascade.css") != null
                         ? getClass().getResource("/theme/cascade.css").toExternalForm()
@@ -269,7 +271,7 @@ class CascadeApplicationTest {
                 ToggleSwitch offToggle = new ToggleSwitch(false);
                 ToggleSwitch onToggle = new ToggleSwitch(true);
                 HBox toggleBox = new HBox(20);
-                toggleBox.setPadding(new javafx.geometry.Insets(24));
+                toggleBox.setPadding(new Insets(24));
                 toggleBox.setStyle("-fx-background-color: #EEE7DB; -fx-alignment: center;");
                 Label offLabel = new Label("Off:");
                 offLabel.setStyle("-fx-font-family: 'IBM Plex Sans'; -fx-text-fill: #102730;");

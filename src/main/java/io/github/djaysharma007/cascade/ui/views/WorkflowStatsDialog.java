@@ -2,6 +2,7 @@ package io.github.djaysharma007.cascade.ui.views;
 
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
+import io.github.djaysharma007.cascade.engine.RunOutcome;
 import io.github.djaysharma007.cascade.engine.RunRecord;
 import io.github.djaysharma007.cascade.stats.DayActivity;
 import io.github.djaysharma007.cascade.stats.StatsService;
@@ -212,9 +213,9 @@ public final class WorkflowStatsDialog extends Dialog<Void> {
 
                 Label outcomeChip = new Label(run.outcome().name());
                 outcomeChip.getStyleClass().add("status-chip");
-                if (run.outcome() == io.github.djaysharma007.cascade.engine.RunOutcome.SUCCEEDED) {
+                if (run.outcome() == RunOutcome.SUCCEEDED) {
                     outcomeChip.getStyleClass().add("status-chip-running");
-                } else if (run.outcome() == io.github.djaysharma007.cascade.engine.RunOutcome.FAILED) {
+                } else if (run.outcome() == RunOutcome.FAILED) {
                     outcomeChip.getStyleClass().add("status-chip-failed");
                 } else {
                     outcomeChip.getStyleClass().add("status-chip-stopped");

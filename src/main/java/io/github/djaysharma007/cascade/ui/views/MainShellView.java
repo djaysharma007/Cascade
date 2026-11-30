@@ -28,7 +28,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-import java.nio.file.Path;
 import java.util.Objects;
 
 /**
@@ -68,25 +67,20 @@ public final class MainShellView implements EngineListener {
     private ActivityView activityView;
     private WorkflowEditorView editorView;
     private SettingsView settingsView;
-    private final io.github.djaysharma007.cascade.stats.StatsService statsService;
+    private final StatsService statsService;
 
-    public MainShellView(EngineFacade facade, WorkflowRepository repository, PluginRegistry registry) {
-        this(facade, repository, registry,
-                new SettingsService(Path.of(System.getProperty("user.home"), ".cascade", "settings.json")),
-                new io.github.djaysharma007.cascade.stats.StatsService(Path.of(System.getProperty("user.home"), ".cascade", "stats.json")));
-    }
-
-    public MainShellView(EngineFacade facade, WorkflowRepository repository, PluginRegistry registry, SettingsService settingsService) {
-        this(facade, repository, registry, settingsService,
-                new io.github.djaysharma007.cascade.stats.StatsService(Path.of(System.getProperty("user.home"), ".cascade", "stats.json")));
-    }
-
-    public MainShellView(EngineFacade facade, WorkflowRepository repository, PluginRegistry registry, SettingsService settingsService, io.github.djaysharma007.cascade.stats.StatsService statsService) {
-        this.facade = facade;
-        this.repository = repository;
-        this.registry = registry;
-        this.settingsService = settingsService;
-        this.statsService = Objects.requireNonNull(statsService);
+    public MainShellView(
+            EngineFacade facade,
+            WorkflowRepository repository,
+            PluginRegistry registry,
+            SettingsService settingsService,
+            StatsService statsService
+    ) {
+        this.facade = Objects.requireNonNull(facade, "facade must not be null");
+        this.repository = Objects.requireNonNull(repository, "repository must not be null");
+        this.registry = Objects.requireNonNull(registry, "registry must not be null");
+        this.settingsService = Objects.requireNonNull(settingsService, "settingsService must not be null");
+        this.statsService = Objects.requireNonNull(statsService, "statsService must not be null");
 
         facade.setStatsService(statsService);
         facade.addListener(this);
