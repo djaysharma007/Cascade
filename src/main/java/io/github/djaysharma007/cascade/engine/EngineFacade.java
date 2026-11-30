@@ -6,6 +6,7 @@ import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowState;
 import io.github.djaysharma007.cascade.engine.undo.UndoService;
+import io.github.djaysharma007.cascade.stats.StatsService;
 
 import java.io.IOException;
 import java.util.List;
@@ -99,13 +100,13 @@ public final class EngineFacade {
         }
     }
 
-    private volatile io.github.djaysharma007.cascade.stats.StatsService statsService;
+    private volatile StatsService statsService;
 
-    public void setStatsService(io.github.djaysharma007.cascade.stats.StatsService statsService) {
+    public void setStatsService(StatsService statsService) {
         this.statsService = statsService;
     }
 
-    public io.github.djaysharma007.cascade.stats.StatsService getStatsService() {
+    public StatsService getStatsService() {
         return statsService;
     }
 

@@ -8,7 +8,6 @@ import io.github.djaysharma007.cascade.registry.PluginRegistry;
 import io.github.djaysharma007.cascade.settings.Settings;
 import io.github.djaysharma007.cascade.settings.SettingsService;
 import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
-import io.github.djaysharma007.cascade.ui.components.ToastOverlay;
 import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

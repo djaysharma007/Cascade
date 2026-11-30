@@ -6,6 +6,8 @@ import io.github.djaysharma007.cascade.engine.EngineFacade;
 import io.github.djaysharma007.cascade.engine.WorkflowEngine;
 import io.github.djaysharma007.cascade.plugins.BuiltinPlugins;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
+import io.github.djaysharma007.cascade.settings.SettingsService;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
 import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
@@ -93,11 +95,13 @@ class TemplateGalleryViewTest {
     void testMainShellNavigationToTemplates(@TempDir Path tempDir) {
         PluginRegistry registry = new PluginRegistry();
         BuiltinPlugins.registerAll(registry);
-        WorkflowRepository repo = new JsonWorkflowRepository(tempDir);
+        WorkflowRepository repo = new JsonWorkflowRepository(tempDir.resolve("workflows"));
         WorkflowEngine engine = new WorkflowEngine(registry);
         EngineFacade facade = new EngineFacade(engine);
+        SettingsService settingsService = new SettingsService(tempDir.resolve("config").resolve("settings.json"));
+        StatsService statsService = new StatsService(tempDir.resolve("config").resolve("stats.json"));
 
-        MainShellView shell = new MainShellView(facade, repo, registry);
+        MainShellView shell = new MainShellView(facade, repo, registry, settingsService, statsService);
         assertThat(shell.getNode()).isNotNull();
 
         shell.showTemplateGalleryView();

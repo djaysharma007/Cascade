@@ -3,6 +3,7 @@ package io.github.djaysharma007.cascade.app;
 import io.github.djaysharma007.cascade.ui.views.MainShellView;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
@@ -70,10 +71,11 @@ public class CascadeApplication extends Application {
                 compositionRoot.facade(),
                 compositionRoot.repository(),
                 compositionRoot.registry(),
-                compositionRoot.settingsService()
+                compositionRoot.settingsService(),
+                compositionRoot.statsService()
         );
 
-        Scene scene = new Scene((javafx.scene.Parent) mainShell.getNode(), INITIAL_WIDTH, INITIAL_HEIGHT);
+        Scene scene = new Scene((Parent) mainShell.getNode(), INITIAL_WIDTH, INITIAL_HEIGHT);
         String cssUrl = getClass().getResource("/theme/cascade.css") != null
                 ? getClass().getResource("/theme/cascade.css").toExternalForm()
                 : null;

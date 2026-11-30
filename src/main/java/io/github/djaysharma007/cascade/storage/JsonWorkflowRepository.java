@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import io.github.djaysharma007.cascade.core.ConditionSpec;
-import io.github.djaysharma007.cascade.core.PluginId;
 import io.github.djaysharma007.cascade.core.PluginSpec;
 import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;

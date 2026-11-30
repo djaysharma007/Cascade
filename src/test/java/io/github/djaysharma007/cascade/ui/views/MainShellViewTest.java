@@ -1,11 +1,12 @@
 package io.github.djaysharma007.cascade.ui.views;
 
-import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
 import io.github.djaysharma007.cascade.engine.WorkflowEngine;
 import io.github.djaysharma007.cascade.plugins.BuiltinPlugins;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
+import io.github.djaysharma007.cascade.settings.SettingsService;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
 import javafx.application.Platform;
 import javafx.scene.layout.HBox;
@@ -14,10 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -40,11 +37,13 @@ class MainShellViewTest {
     private MainShellView createShell(Path tempDir) {
         PluginRegistry registry = new PluginRegistry();
         BuiltinPlugins.registerAll(registry);
-        WorkflowRepository repo = new JsonWorkflowRepository(tempDir);
+        WorkflowRepository repo = new JsonWorkflowRepository(tempDir.resolve("workflows"));
         WorkflowEngine engine = new WorkflowEngine(registry);
         EngineFacade facade = new EngineFacade(engine);
+        SettingsService settingsService = new SettingsService(tempDir.resolve("config").resolve("settings.json"));
+        StatsService statsService = new StatsService(tempDir.resolve("config").resolve("stats.json"));
 
-        return new MainShellView(facade, repo, registry);
+        return new MainShellView(facade, repo, registry, settingsService, statsService);
     }
 
     private long countActive(HBox navItem) {

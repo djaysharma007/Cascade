@@ -9,6 +9,7 @@ import io.github.djaysharma007.cascade.engine.WorkflowEngine;
 import io.github.djaysharma007.cascade.plugins.BuiltinPlugins;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
 import io.github.djaysharma007.cascade.settings.SettingsService;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +30,7 @@ public final class CompositionRoot {
     private final WorkflowEngine engine;
     private final EngineFacade facade;
     private final SettingsService settingsService;
-    private final io.github.djaysharma007.cascade.stats.StatsService statsService;
+    private final StatsService statsService;
 
     public CompositionRoot() {
         this(Path.of(System.getProperty("user.home"), ".cascade", "workflows"));
@@ -52,7 +53,7 @@ public final class CompositionRoot {
         this.engine = new WorkflowEngine(registry);
         this.facade = new EngineFacade(engine);
         this.settingsService = new SettingsService(settingsFile);
-        this.statsService = new io.github.djaysharma007.cascade.stats.StatsService(statsFile);
+        this.statsService = new StatsService(statsFile);
 
         this.facade.setStatsService(statsService);
         this.facade.addListener(statsService);
@@ -60,7 +61,7 @@ public final class CompositionRoot {
         loadInitialWorkflows();
     }
 
-    public io.github.djaysharma007.cascade.stats.StatsService statsService() {
+    public StatsService statsService() {
         return statsService;
     }
 
