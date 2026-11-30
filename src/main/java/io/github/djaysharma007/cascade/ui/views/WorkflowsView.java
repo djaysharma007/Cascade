@@ -1,7 +1,6 @@
 package io.github.djaysharma007.cascade.ui.views;
 
 import io.github.djaysharma007.cascade.core.Event;
-import io.github.djaysharma007.cascade.core.Tag;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
@@ -71,24 +70,15 @@ public final class WorkflowsView {
     public WorkflowsView(
             EngineFacade facade,
             WorkflowRepository repository,
-            Runnable onNewWorkflow,
-            Consumer<Workflow> onEditWorkflow
-    ) {
-        this(facade, repository, new StatsService(), onNewWorkflow, onEditWorkflow);
-    }
-
-    public WorkflowsView(
-            EngineFacade facade,
-            WorkflowRepository repository,
             StatsService statsService,
             Runnable onNewWorkflow,
             Consumer<Workflow> onEditWorkflow
     ) {
-        this.facade = facade;
-        this.repository = repository;
-        this.statsService = Objects.requireNonNull(statsService);
-        this.onNewWorkflow = onNewWorkflow;
-        this.onEditWorkflow = onEditWorkflow;
+        this.facade = Objects.requireNonNull(facade, "facade must not be null");
+        this.repository = Objects.requireNonNull(repository, "repository must not be null");
+        this.statsService = Objects.requireNonNull(statsService, "statsService must not be null");
+        this.onNewWorkflow = Objects.requireNonNull(onNewWorkflow, "onNewWorkflow must not be null");
+        this.onEditWorkflow = Objects.requireNonNull(onEditWorkflow, "onEditWorkflow must not be null");
 
         buildView();
         refresh();

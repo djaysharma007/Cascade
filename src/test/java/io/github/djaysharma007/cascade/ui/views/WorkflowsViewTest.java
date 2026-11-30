@@ -8,6 +8,7 @@ import io.github.djaysharma007.cascade.engine.EngineFacade;
 import io.github.djaysharma007.cascade.engine.WorkflowEngine;
 import io.github.djaysharma007.cascade.plugins.BuiltinPlugins;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
+import io.github.djaysharma007.cascade.stats.StatsService;
 import io.github.djaysharma007.cascade.storage.JsonWorkflowRepository;
 import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,7 +65,8 @@ class WorkflowsViewTest {
         facade.registerWorkflow(wf2);
 
         AtomicBoolean newWf = new AtomicBoolean(false);
-        WorkflowsView view = new WorkflowsView(facade, repo, () -> newWf.set(true), wf -> {});
+        StatsService statsService = new StatsService(tempDir.resolve("stats_dir").resolve("stats.json"));
+        WorkflowsView view = new WorkflowsView(facade, repo, statsService, () -> newWf.set(true), wf -> {});
 
         assertThat(view.getNode()).isNotNull();
         assertThat(view.getResultCountLabel().getText()).isEqualTo("2 of 2 workflows");
