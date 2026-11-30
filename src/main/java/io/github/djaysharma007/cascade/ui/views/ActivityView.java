@@ -71,7 +71,7 @@ public final class ActivityView {
 
         // Table setup
         tableView.getStyleClass().add("table-view");
-        tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         TableColumn<RunRecord, String> timeCol = new TableColumn<>("Time");
         timeCol.setCellValueFactory(data -> new SimpleStringProperty(TIME_FORMAT.format(data.getValue().startedAt())));
@@ -133,7 +133,7 @@ public final class ActivityView {
             }
         });
 
-        tableView.getColumns().addAll(timeCol, wfCol, triggerCol, outcomeCol, durationCol, actionCol);
+        tableView.getColumns().addAll(List.of(timeCol, wfCol, triggerCol, outcomeCol, durationCol, actionCol));
 
         tableView.getSelectionModel().selectedItemProperty().addListener((obs, oldV, selected) -> {
             if (selected != null) {

@@ -3,7 +3,6 @@ package io.github.djaysharma007.cascade.ui.views;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowRepository;
 import io.github.djaysharma007.cascade.engine.EngineFacade;
-import io.github.djaysharma007.cascade.engine.RunOutcome;
 import io.github.djaysharma007.cascade.engine.RunRecord;
 import io.github.djaysharma007.cascade.stats.AggregateStats;
 import io.github.djaysharma007.cascade.stats.DayActivity;
@@ -12,8 +11,10 @@ import io.github.djaysharma007.cascade.stats.TimeRange;
 import io.github.djaysharma007.cascade.ui.components.PluginDisplayNameResolver;
 import io.github.djaysharma007.cascade.ui.components.UiMotion;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.CategoryAxis;
@@ -27,7 +28,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -77,7 +77,6 @@ public final class DashboardView {
 
     // Retained for test backward compatibility
     private final Label activeWorkflowsVal = new Label("0");
-    private final Label activeWorkflowsContext = new Label("Active and monitoring");
     private final Label failuresVal = new Label("0");
     private final Label failuresContext = new Label("No failures");
 
@@ -86,16 +85,6 @@ public final class DashboardView {
     private final BarChart<String, Number> activityChart = new BarChart<>(xAxis, yAxis);
 
     private final VBox recentFeedContainer = new VBox(8);
-
-    public DashboardView(
-            EngineFacade facade,
-            WorkflowRepository repository,
-            Runnable onNavigateActivity,
-            Runnable onNavigateWorkflows,
-            Runnable onNewWorkflow
-    ) {
-        this(facade, repository, new StatsService(), onNavigateActivity, onNavigateWorkflows, onNewWorkflow);
-    }
 
     public DashboardView(
             EngineFacade facade,
@@ -354,7 +343,7 @@ public final class DashboardView {
         }
 
         try {
-            activityChart.setData(javafx.collections.FXCollections.observableArrayList(series));
+            activityChart.setData(FXCollections.observableArrayList(List.of(series)));
         } catch (Exception ignored) {
             // Guard against background animation races during test execution
         }
@@ -408,7 +397,7 @@ public final class DashboardView {
             item.getChildren().addAll(info, sp, chip);
 
             if (onNavigateActivity != null) {
-                item.setCursor(javafx.scene.Cursor.HAND);
+                item.setCursor(Cursor.HAND);
                 item.setOnMouseClicked(e -> onNavigateActivity.run());
             }
 

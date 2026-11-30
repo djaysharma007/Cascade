@@ -1,11 +1,8 @@
 package io.github.djaysharma007.cascade.plugins;
 
-import io.github.djaysharma007.cascade.core.Action;
-import io.github.djaysharma007.cascade.core.Condition;
 import io.github.djaysharma007.cascade.core.ParamSpec;
 import io.github.djaysharma007.cascade.core.PluginCategory;
 import io.github.djaysharma007.cascade.core.PluginId;
-import io.github.djaysharma007.cascade.core.Trigger;
 import io.github.djaysharma007.cascade.plugins.actions.CopyFileAction;
 import io.github.djaysharma007.cascade.plugins.actions.DeleteFileAction;
 import io.github.djaysharma007.cascade.plugins.actions.DesktopNotificationAction;

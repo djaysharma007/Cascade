@@ -6,7 +6,6 @@ import io.github.djaysharma007.cascade.core.WorkflowId;
 import io.github.djaysharma007.cascade.ui.components.PluginDisplayNameResolver;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -3,6 +3,7 @@ package io.github.djaysharma007.cascade.ui.views;
 import io.github.djaysharma007.cascade.core.Workflow;
 import io.github.djaysharma007.cascade.core.WorkflowId;
 
+import java.time.Instant;
 import java.util.Objects;
 
 /**
@@ -37,7 +38,7 @@ public record WorkflowTemplate(
                 .conditions(templateWorkflow.conditionSpec().orElse(null))
                 .actions(templateWorkflow.actions())
                 .tags(templateWorkflow.tags())
-                .updatedAt(java.time.Instant.now())
+                .updatedAt(Instant.now())
                 .build();
     }
 }

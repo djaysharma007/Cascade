@@ -2,7 +2,6 @@ package io.github.djaysharma007.cascade.plugins;
 
 import io.github.djaysharma007.cascade.core.Plugin;
 import io.github.djaysharma007.cascade.core.PluginCategory;
-import io.github.djaysharma007.cascade.core.PluginId;
 import io.github.djaysharma007.cascade.registry.PluginDescriptor;
 import io.github.djaysharma007.cascade.registry.PluginRegistry;
 import org.junit.jupiter.api.BeforeEach;
